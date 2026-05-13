@@ -1,0 +1,830 @@
+{
+  "info": {
+    "_postman_id": "crm-backend-api-v1-2026",
+    "name": "CRM Backend API v1",
+    "description": "Complete CRM Backend API collection. Run the **01. Auth / Login** request first — the test script saves the bearer token automatically.\n\nAll subsequent requests use `{{TOKEN}}` from the collection variable. IDs are captured by test scripts after each \"create\" call and reused in downstream requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{TOKEN}}", "type": "string" }]
+  },
+  "variable": [
+    { "key": "BASE_URL",           "value": "http://localhost:8000/api/v1", "type": "string" },
+    { "key": "TOKEN",              "value": "", "type": "string" },
+    { "key": "lead_id",            "value": "", "type": "string" },
+    { "key": "client_id",          "value": "", "type": "string" },
+    { "key": "appointment_id",     "value": "", "type": "string" },
+    { "key": "filing_id",          "value": "", "type": "string" },
+    { "key": "alert_id",           "value": "", "type": "string" },
+    { "key": "document_id",        "value": "", "type": "string" },
+    { "key": "checklist_item_id",  "value": "", "type": "string" },
+    { "key": "email_draft_id",     "value": "", "type": "string" },
+    { "key": "automation_rule_id", "value": "", "type": "string" },
+    { "key": "invoice_id",         "value": "", "type": "string" }
+  ],
+  "item": [
+
+    {
+      "name": "01. Authentication",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Jane Doe\",\n  \"email\": \"jane@example.com\",\n  \"password\": \"password\",\n  \"password_confirmation\": \"password\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{BASE_URL}}/auth/register", "host": ["{{BASE_URL}}"], "path": ["auth", "register"] }
+          }
+        },
+        {
+          "name": "Login",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": ["if (pm.response.code === 200) {", "    const json = pm.response.json();", "    pm.collectionVariables.set('TOKEN', json.data.access_token);", "    console.log('Bearer token saved.');", "}"], "type": "text/javascript" }
+          }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"jane@example.com\",\n  \"password\": \"password\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{BASE_URL}}/auth/login", "host": ["{{BASE_URL}}"], "path": ["auth", "login"] }
+          }
+        },
+        {
+          "name": "Get Profile",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/profile", "host": ["{{BASE_URL}}"], "path": ["profile"] }
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/logout", "host": ["{{BASE_URL}}"], "path": ["logout"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "02. Activity Log",
+      "item": [
+        {
+          "name": "List Activities",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/activities?per_page=20", "host": ["{{BASE_URL}}"], "path": ["activities"], "query": [{ "key": "per_page", "value": "20" }, { "key": "type[]", "value": "lead_created", "disabled": true }, { "key": "from_date", "value": "2026-01-01", "disabled": true }, { "key": "to_date", "value": "2026-12-31", "disabled": true }] }
+          }
+        },
+        {
+          "name": "Log Activity (Manual)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"lead_id\": \"{{lead_id}}\",\n  \"type\": \"note\",\n  \"description\": \"Followed up by phone — client very interested in Q3 filing.\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{BASE_URL}}/activities", "host": ["{{BASE_URL}}"], "path": ["activities"] }
+          }
+        },
+        {
+          "name": "Lead Timeline",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/leads/{{lead_id}}/activities", "host": ["{{BASE_URL}}"], "path": ["leads", "{{lead_id}}", "activities"] }
+          }
+        },
+        {
+          "name": "Client Timeline",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/clients/{{client_id}}/activities", "host": ["{{BASE_URL}}"], "path": ["clients", "{{client_id}}", "activities"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "03. Leads",
+      "item": [
+        {
+          "name": "List Leads",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/leads?per_page=20", "host": ["{{BASE_URL}}"], "path": ["leads"], "query": [{ "key": "per_page", "value": "20" }, { "key": "stage", "value": "Qualified", "disabled": true }, { "key": "pipeline_type", "value": "tax", "disabled": true }, { "key": "search", "value": "acme", "disabled": true }] }
+          }
+        },
+        {
+          "name": "Create Lead",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": ["if (pm.response.code === 201) {", "    const json = pm.response.json();", "    pm.collectionVariables.set('lead_id', json.data.id);", "    console.log('lead_id saved:', json.data.id);", "}"], "type": "text/javascript" }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Acme Corporation\",\n  \"email\": \"contact@acme.com\",\n  \"phone\": \"+1-555-0100\",\n  \"company_name\": \"Acme Inc\",\n  \"stage\": \"New\",\n  \"probability\": 20,\n  \"pipeline_type\": \"tax\",\n  \"source\": \"referral\",\n  \"notes\": \"Met at networking event.\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{BASE_URL}}/leads", "host": ["{{BASE_URL}}"], "path": ["leads"] }
+          }
+        },
+        {
+          "name": "Get Lead",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/leads/{{lead_id}}", "host": ["{{BASE_URL}}"], "path": ["leads", "{{lead_id}}"] }
+          }
+        },
+        {
+          "name": "Update Lead",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"stage\": \"Qualified\",\n  \"probability\": 60,\n  \"notes\": \"Confirmed budget available for T2 filing.\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{BASE_URL}}/leads/{{lead_id}}", "host": ["{{BASE_URL}}"], "path": ["leads", "{{lead_id}}"] }
+          }
+        },
+        {
+          "name": "Add Note to Lead",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"note\": \"Client confirmed they want to proceed with T2 and HST filings.\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{BASE_URL}}/leads/{{lead_id}}/notes", "host": ["{{BASE_URL}}"], "path": ["leads", "{{lead_id}}", "notes"] }
+          }
+        },
+        {
+          "name": "Convert Lead to Client",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": ["if (pm.response.code === 200) {", "    const json = pm.response.json();", "    const clientId = json.data.converted_client && json.data.converted_client.id;", "    if (clientId) {", "        pm.collectionVariables.set('client_id', clientId);", "        console.log('client_id saved:', clientId);", "    }", "}"], "type": "text/javascript" }
+          }],
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"notes\": \"Converted after Q3 proposal accepted.\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{BASE_URL}}/leads/{{lead_id}}/convert", "host": ["{{BASE_URL}}"], "path": ["leads", "{{lead_id}}", "convert"] }
+          }
+        },
+        {
+          "name": "Delete Lead",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/leads/{{lead_id}}", "host": ["{{BASE_URL}}"], "path": ["leads", "{{lead_id}}"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "04. Clients",
+      "item": [
+        {
+          "name": "List Clients",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/clients?per_page=20", "host": ["{{BASE_URL}}"], "path": ["clients"], "query": [{ "key": "per_page", "value": "20" }, { "key": "status", "value": "active", "disabled": true }, { "key": "search", "value": "acme", "disabled": true }] }
+          }
+        },
+        {
+          "name": "Create Client",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": ["if (pm.response.code === 201) {", "    const json = pm.response.json();", "    pm.collectionVariables.set('client_id', json.data.id);", "    console.log('client_id saved:', json.data.id);", "}"], "type": "text/javascript" }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Acme Corporation\",\n  \"email\": \"contact@acme.com\",\n  \"phone\": \"+1-555-0100\",\n  \"company_name\": \"Acme Inc\",\n  \"address\": \"123 Main St\",\n  \"city\": \"Toronto\",\n  \"province\": \"ON\",\n  \"postal_code\": \"M5H 2N2\",\n  \"country\": \"Canada\",\n  \"status\": \"active\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{BASE_URL}}/clients", "host": ["{{BASE_URL}}"], "path": ["clients"] }
+          }
+        },
+        {
+          "name": "Search Clients",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"query\": \"acme\",\n  \"per_page\": 10\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{BASE_URL}}/clients/search", "host": ["{{BASE_URL}}"], "path": ["clients", "search"] }
+          }
+        },
+        {
+          "name": "Get Client",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/clients/{{client_id}}", "host": ["{{BASE_URL}}"], "path": ["clients", "{{client_id}}"] }
+          }
+        },
+        {
+          "name": "Update Client",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"phone\": \"+1-555-0199\",\n  \"address\": \"456 Bay St\",\n  \"city\": \"Toronto\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{BASE_URL}}/clients/{{client_id}}", "host": ["{{BASE_URL}}"], "path": ["clients", "{{client_id}}"] }
+          }
+        },
+        {
+          "name": "Update Client Status",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"inactive\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{BASE_URL}}/clients/{{client_id}}/status", "host": ["{{BASE_URL}}"], "path": ["clients", "{{client_id}}", "status"] }
+          }
+        },
+        {
+          "name": "Get Client (Secure) — Admin/Accounting",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/clients/{{client_id}}/secure", "host": ["{{BASE_URL}}"], "path": ["clients", "{{client_id}}", "secure"] }
+          }
+        },
+        {
+          "name": "Update Client (Secure) — Admin/Accounting",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"tax_number\": \"123456789\",\n  \"incorporation_number\": \"ON-987654\",\n  \"credentials\": {\n    \"portal\": \"taxportal.ca\",\n    \"username\": \"acme_user\",\n    \"password\": \"s3cr3t!\"\n  }\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{BASE_URL}}/clients/{{client_id}}/secure", "host": ["{{BASE_URL}}"], "path": ["clients", "{{client_id}}", "secure"] }
+          }
+        },
+        {
+          "name": "Client Activities",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/clients/{{client_id}}/activities", "host": ["{{BASE_URL}}"], "path": ["clients", "{{client_id}}", "activities"] }
+          }
+        },
+        {
+          "name": "Client Filings",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/clients/{{client_id}}/filings", "host": ["{{BASE_URL}}"], "path": ["clients", "{{client_id}}", "filings"] }
+          }
+        },
+        {
+          "name": "Client Compliance Summary",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/clients/{{client_id}}/compliance-summary", "host": ["{{BASE_URL}}"], "path": ["clients", "{{client_id}}", "compliance-summary"] }
+          }
+        },
+        {
+          "name": "Client Invoices Summary",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/clients/{{client_id}}/invoices-summary", "host": ["{{BASE_URL}}"], "path": ["clients", "{{client_id}}", "invoices-summary"] }
+          }
+        },
+        {
+          "name": "Delete Client",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/clients/{{client_id}}", "host": ["{{BASE_URL}}"], "path": ["clients", "{{client_id}}"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "05. Appointments",
+      "item": [
+        {
+          "name": "List Appointments",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/appointments?per_page=20", "host": ["{{BASE_URL}}"], "path": ["appointments"], "query": [{ "key": "per_page", "value": "20" }, { "key": "status", "value": "scheduled", "disabled": true }, { "key": "client_id", "value": "{{client_id}}", "disabled": true }] }
+          }
+        },
+        {
+          "name": "Check Availability",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"emails\": [\"jane@firm.com\", \"bob@firm.com\"],\n  \"start_time\": \"2026-06-01T10:00:00Z\",\n  \"end_time\": \"2026-06-01T11:00:00Z\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{BASE_URL}}/appointments/check-availability", "host": ["{{BASE_URL}}"], "path": ["appointments", "check-availability"] }
+          }
+        },
+        {
+          "name": "Create Appointment",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": ["if (pm.response.code === 201) {", "    const json = pm.response.json();", "    pm.collectionVariables.set('appointment_id', json.data.id);", "    console.log('appointment_id saved:', json.data.id);", "}"], "type": "text/javascript" }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"client_id\": \"{{client_id}}\",\n  \"title\": \"Tax Review Meeting Q3\",\n  \"description\": \"Review T2 filing status and gather outstanding documents.\",\n  \"start_time\": \"2026-06-01T10:00:00Z\",\n  \"end_time\": \"2026-06-01T11:00:00Z\",\n  \"assigned_to\": [\"jane@firm.com\"],\n  \"location\": \"Office B — Room 204\",\n  \"status\": \"scheduled\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{BASE_URL}}/appointments", "host": ["{{BASE_URL}}"], "path": ["appointments"] }
+          }
+        },
+        {
+          "name": "Get Appointment",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/appointments/{{appointment_id}}", "host": ["{{BASE_URL}}"], "path": ["appointments", "{{appointment_id}}"] }
+          }
+        },
+        {
+          "name": "Update Appointment",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"start_time\": \"2026-06-02T14:00:00Z\",\n  \"end_time\": \"2026-06-02T15:00:00Z\",\n  \"location\": \"Video Call — Google Meet\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{BASE_URL}}/appointments/{{appointment_id}}", "host": ["{{BASE_URL}}"], "path": ["appointments", "{{appointment_id}}"] }
+          }
+        },
+        {
+          "name": "Update Appointment Status",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"confirmed\",\n  \"notes\": \"Client confirmed attendance.\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{BASE_URL}}/appointments/{{appointment_id}}/status", "host": ["{{BASE_URL}}"], "path": ["appointments", "{{appointment_id}}", "status"] }
+          }
+        },
+        {
+          "name": "Delete Appointment",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/appointments/{{appointment_id}}", "host": ["{{BASE_URL}}"], "path": ["appointments", "{{appointment_id}}"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "06. Filing Pipelines",
+      "item": [
+        {
+          "name": "List Filing Pipelines",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/filing-pipelines?per_page=20", "host": ["{{BASE_URL}}"], "path": ["filing-pipelines"], "query": [{ "key": "per_page", "value": "20" }, { "key": "due_soon", "value": "true", "disabled": true }, { "key": "current_stage", "value": "In Progress", "disabled": true }] }
+          }
+        },
+        {
+          "name": "Create Filing Pipeline",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": ["if (pm.response.code === 201) {", "    const json = pm.response.json();", "    pm.collectionVariables.set('filing_id', json.data.id);", "    console.log('filing_id saved:', json.data.id);", "}"], "type": "text/javascript" }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"client_id\": \"{{client_id}}\",\n  \"filing_type\": \"T2\",\n  \"tax_year\": 2025,\n  \"due_date\": \"2026-06-15\",\n  \"notes\": \"Annual corporate tax return.\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{BASE_URL}}/filing-pipelines", "host": ["{{BASE_URL}}"], "path": ["filing-pipelines"] }
+          }
+        },
+        {
+          "name": "Get Filing Pipeline",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/filing-pipelines/{{filing_id}}", "host": ["{{BASE_URL}}"], "path": ["filing-pipelines", "{{filing_id}}"] }
+          }
+        },
+        {
+          "name": "Move Stage → In Progress",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"target_stage\": \"In Progress\",\n  \"notes\": \"Engagement letter signed.\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{BASE_URL}}/filing-pipelines/{{filing_id}}/stage", "host": ["{{BASE_URL}}"], "path": ["filing-pipelines", "{{filing_id}}", "stage"] }
+          }
+        },
+        {
+          "name": "Move Stage → Document Collection",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"target_stage\": \"Document Collection\",\n  \"notes\": \"Requesting T4, T5, and prior year returns.\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{BASE_URL}}/filing-pipelines/{{filing_id}}/stage", "host": ["{{BASE_URL}}"], "path": ["filing-pipelines", "{{filing_id}}", "stage"] }
+          }
+        },
+        {
+          "name": "Move Stage → Manager Approval",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"target_stage\": \"Manager Approval\",\n  \"notes\": \"All documents reviewed, ready for manager sign-off.\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{BASE_URL}}/filing-pipelines/{{filing_id}}/stage", "host": ["{{BASE_URL}}"], "path": ["filing-pipelines", "{{filing_id}}", "stage"] }
+          }
+        },
+        {
+          "name": "Manager Approval",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"approved\": true,\n  \"notes\": \"Reviewed and approved. Proceed to filing.\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{BASE_URL}}/filing-pipelines/{{filing_id}}/manager-approval", "host": ["{{BASE_URL}}"], "path": ["filing-pipelines", "{{filing_id}}", "manager-approval"] }
+          }
+        },
+        {
+          "name": "Delete Filing Pipeline",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/filing-pipelines/{{filing_id}}", "host": ["{{BASE_URL}}"], "path": ["filing-pipelines", "{{filing_id}}"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "07. Compliance Alerts",
+      "item": [
+        {
+          "name": "List Compliance Alerts",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/compliance-alerts?per_page=20", "host": ["{{BASE_URL}}"], "path": ["compliance-alerts"], "query": [{ "key": "per_page", "value": "20" }, { "key": "severity", "value": "critical", "disabled": true }, { "key": "status", "value": "active", "disabled": true }, { "key": "client_id", "value": "{{client_id}}", "disabled": true }] }
+          }
+        },
+        {
+          "name": "Create Alert (Admin)",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": ["if (pm.response.code === 201) {", "    const json = pm.response.json();", "    pm.collectionVariables.set('alert_id', json.data.id);", "    console.log('alert_id saved:', json.data.id);", "}"], "type": "text/javascript" }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"client_id\": \"{{client_id}}\",\n  \"severity\": \"medium\",\n  \"description\": \"Client missing postal code — required for T2 filing.\",\n  \"due_date\": \"2026-05-31\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{BASE_URL}}/compliance-alerts", "host": ["{{BASE_URL}}"], "path": ["compliance-alerts"] }
+          }
+        },
+        {
+          "name": "Acknowledge Alert",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"notes\": \"Contacted client — postal code update expected by EOW.\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{BASE_URL}}/compliance-alerts/{{alert_id}}/acknowledge", "host": ["{{BASE_URL}}"], "path": ["compliance-alerts", "{{alert_id}}", "acknowledge"] }
+          }
+        },
+        {
+          "name": "Resolve Alert",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"resolution_notes\": \"Client provided postal code M5H 2N2. Profile updated.\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{BASE_URL}}/compliance-alerts/{{alert_id}}/resolve", "host": ["{{BASE_URL}}"], "path": ["compliance-alerts", "{{alert_id}}", "resolve"] }
+          }
+        },
+        {
+          "name": "Client Compliance Summary",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/clients/{{client_id}}/compliance-summary", "host": ["{{BASE_URL}}"], "path": ["clients", "{{client_id}}", "compliance-summary"] }
+          }
+        },
+        {
+          "name": "Delete Alert (Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/compliance-alerts/{{alert_id}}", "host": ["{{BASE_URL}}"], "path": ["compliance-alerts", "{{alert_id}}"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "08. Documents",
+      "item": [
+        {
+          "name": "List Documents",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/documents?per_page=15", "host": ["{{BASE_URL}}"], "path": ["documents"], "query": [{ "key": "per_page", "value": "15" }, { "key": "client_id", "value": "{{client_id}}", "disabled": true }, { "key": "filing_pipeline_id", "value": "{{filing_id}}", "disabled": true }, { "key": "status", "value": "pending", "disabled": true }] }
+          }
+        },
+        {
+          "name": "Upload Document",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": ["if (pm.response.code === 201) {", "    const json = pm.response.json();", "    pm.collectionVariables.set('document_id', json.data.id);", "    console.log('document_id saved:', json.data.id);", "}"], "type": "text/javascript" }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "file", "type": "file", "src": "/path/to/your/document.pdf", "description": "Select a PDF, Word, Excel, image or text file (max 20 MB)" },
+                { "key": "client_id", "value": "{{client_id}}", "type": "text" },
+                { "key": "filing_pipeline_id", "value": "{{filing_id}}", "type": "text" },
+                { "key": "document_type", "value": "T4", "type": "text" },
+                { "key": "tags[]", "value": "tax", "type": "text" },
+                { "key": "tags[]", "value": "2025", "type": "text" }
+              ]
+            },
+            "url": { "raw": "{{BASE_URL}}/documents/upload", "host": ["{{BASE_URL}}"], "path": ["documents", "upload"] }
+          }
+        },
+        {
+          "name": "Get Document",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/documents/{{document_id}}", "host": ["{{BASE_URL}}"], "path": ["documents", "{{document_id}}"] }
+          }
+        },
+        {
+          "name": "Update Document",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"verified\",\n  \"document_type\": \"T4\",\n  \"tags\": [\"tax\", \"2025\", \"verified\"]\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{BASE_URL}}/documents/{{document_id}}", "host": ["{{BASE_URL}}"], "path": ["documents", "{{document_id}}"] }
+          }
+        },
+        {
+          "name": "Get Signed URL",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/documents/{{document_id}}/signed-url", "host": ["{{BASE_URL}}"], "path": ["documents", "{{document_id}}", "signed-url"] }
+          }
+        },
+        {
+          "name": "Delete Document",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/documents/{{document_id}}", "host": ["{{BASE_URL}}"], "path": ["documents", "{{document_id}}"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "09. Document Checklists",
+      "item": [
+        {
+          "name": "Get Checklist for Filing",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/filing-pipelines/{{filing_id}}/checklist", "host": ["{{BASE_URL}}"], "path": ["filing-pipelines", "{{filing_id}}", "checklist"] }
+          }
+        },
+        {
+          "name": "Add Checklist Item",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": ["if (pm.response.code === 201) {", "    const json = pm.response.json();", "    pm.collectionVariables.set('checklist_item_id', json.data.id);", "    console.log('checklist_item_id saved:', json.data.id);", "}"], "type": "text/javascript" }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"item_name\": \"T4\",\n  \"required\": true,\n  \"notes\": \"Employment income slips for all employees.\",\n  \"sort_order\": 1\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{BASE_URL}}/filing-pipelines/{{filing_id}}/checklist", "host": ["{{BASE_URL}}"], "path": ["filing-pipelines", "{{filing_id}}", "checklist"] }
+          }
+        },
+        {
+          "name": "Get Completion Summary",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/filing-pipelines/{{filing_id}}/checklist/completion", "host": ["{{BASE_URL}}"], "path": ["filing-pipelines", "{{filing_id}}", "checklist", "completion"] }
+          }
+        },
+        {
+          "name": "Update Checklist Item",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"is_received\": true,\n  \"notes\": \"T4 received and verified by senior accountant.\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{BASE_URL}}/filing-pipelines/{{filing_id}}/checklist/{{checklist_item_id}}", "host": ["{{BASE_URL}}"], "path": ["filing-pipelines", "{{filing_id}}", "checklist", "{{checklist_item_id}}"] }
+          }
+        },
+        {
+          "name": "Delete Checklist Item",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/filing-pipelines/{{filing_id}}/checklist/{{checklist_item_id}}", "host": ["{{BASE_URL}}"], "path": ["filing-pipelines", "{{filing_id}}", "checklist", "{{checklist_item_id}}"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "10. Email Drafts",
+      "item": [
+        {
+          "name": "List Email Drafts",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/email-drafts?per_page=15", "host": ["{{BASE_URL}}"], "path": ["email-drafts"], "query": [{ "key": "per_page", "value": "15" }, { "key": "status", "value": "draft", "disabled": true }, { "key": "client_id", "value": "{{client_id}}", "disabled": true }] }
+          }
+        },
+        {
+          "name": "Create Draft",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": ["if (pm.response.code === 201) {", "    const json = pm.response.json();", "    pm.collectionVariables.set('email_draft_id', json.data.id);", "    console.log('email_draft_id saved:', json.data.id);", "}"], "type": "text/javascript" }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"client_id\": \"{{client_id}}\",\n  \"filing_pipeline_id\": \"{{filing_id}}\",\n  \"subject\": \"Your T2 Filing — Documents Required\",\n  \"body\": \"Dear Acme Corporation,\\n\\nWe are currently preparing your T2 corporate tax return and require the following documents:\\n\\n- T4 slips for all employees\\n- Prior year financial statements\\n- Bank statements for all accounts\\n\\nPlease send these at your earliest convenience.\\n\\nBest regards,\\nYour CRM Team\",\n  \"recipient_email\": \"contact@acme.com\",\n  \"cc_emails\": [\"manager@firm.com\"]\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{BASE_URL}}/email-drafts", "host": ["{{BASE_URL}}"], "path": ["email-drafts"] }
+          }
+        },
+        {
+          "name": "Update Draft",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"subject\": \"[UPDATED] Your T2 Filing — Documents Required\",\n  \"body\": \"Dear Acme Corporation,\\n\\nPlease find the updated document request below...\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{BASE_URL}}/email-drafts/{{email_draft_id}}", "host": ["{{BASE_URL}}"], "path": ["email-drafts", "{{email_draft_id}}"] }
+          }
+        },
+        {
+          "name": "Send Draft",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/email-drafts/{{email_draft_id}}/send", "host": ["{{BASE_URL}}"], "path": ["email-drafts", "{{email_draft_id}}", "send"] }
+          }
+        },
+        {
+          "name": "Delete Draft",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/email-drafts/{{email_draft_id}}", "host": ["{{BASE_URL}}"], "path": ["email-drafts", "{{email_draft_id}}"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "11. Automation Rules (Admin)",
+      "item": [
+        {
+          "name": "List Rules",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/automation-rules", "host": ["{{BASE_URL}}"], "path": ["automation-rules"] }
+          }
+        },
+        {
+          "name": "Create Rule — Welcome Email on Lead Created",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": ["if (pm.response.code === 201) {", "    const json = pm.response.json();", "    pm.collectionVariables.set('automation_rule_id', json.data.id);", "    console.log('automation_rule_id saved:', json.data.id);", "}"], "type": "text/javascript" }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Welcome Email on Lead Creation\",\n  \"trigger_event\": \"lead_created\",\n  \"conditions\": {},\n  \"action_type\": \"send_email\",\n  \"action_config\": {\n    \"subject\": \"Welcome to our firm, {{name}}!\",\n    \"body\": \"Hi {{name}},\\n\\nThank you for reaching out. We will be in touch shortly to discuss your filing needs.\\n\\nBest regards,\\nThe Team\",\n    \"recipient_field\": \"email\",\n    \"auto_send\": false\n  },\n  \"is_active\": true\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{BASE_URL}}/automation-rules", "host": ["{{BASE_URL}}"], "path": ["automation-rules"] }
+          }
+        },
+        {
+          "name": "Create Rule — Task on Stage Qualified",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Create follow-up task when lead reaches Qualified\",\n  \"trigger_event\": \"stage_change\",\n  \"conditions\": {\n    \"to_stage\": \"Qualified\",\n    \"probability\": \">50\"\n  },\n  \"action_type\": \"create_task\",\n  \"action_config\": {\n    \"title\": \"High-probability lead {{name}} just qualified — schedule proposal call\"\n  },\n  \"is_active\": true\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{BASE_URL}}/automation-rules", "host": ["{{BASE_URL}}"], "path": ["automation-rules"] }
+          }
+        },
+        {
+          "name": "Update Rule",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"is_active\": false\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{BASE_URL}}/automation-rules/{{automation_rule_id}}", "host": ["{{BASE_URL}}"], "path": ["automation-rules", "{{automation_rule_id}}"] }
+          }
+        },
+        {
+          "name": "Delete Rule",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/automation-rules/{{automation_rule_id}}", "host": ["{{BASE_URL}}"], "path": ["automation-rules", "{{automation_rule_id}}"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "12. Invoices",
+      "item": [
+        {
+          "name": "List Invoices",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/invoices?per_page=15", "host": ["{{BASE_URL}}"], "path": ["invoices"], "query": [{ "key": "per_page", "value": "15" }, { "key": "payment_status", "value": "unpaid", "disabled": true }, { "key": "client_id", "value": "{{client_id}}", "disabled": true }, { "key": "date_from", "value": "2026-01-01", "disabled": true }, { "key": "date_to", "value": "2026-12-31", "disabled": true }] }
+          }
+        },
+        {
+          "name": "Create Invoice",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": ["if (pm.response.code === 201) {", "    const json = pm.response.json();", "    pm.collectionVariables.set('invoice_id', json.data.id);", "    console.log('invoice_id saved:', json.data.id);", "}"], "type": "text/javascript" }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"client_id\": \"{{client_id}}\",\n  \"issue_date\": \"2026-05-13\",\n  \"due_date\": \"2026-06-13\",\n  \"line_items\": [\n    {\n      \"description\": \"T2 Corporate Tax Return — FY2025\",\n      \"quantity\": 1,\n      \"unit_price\": 1200.00\n    },\n    {\n      \"description\": \"HST Return — Q1 2026\",\n      \"quantity\": 1,\n      \"unit_price\": 350.00\n    },\n    {\n      \"description\": \"Bookkeeping — April 2026\",\n      \"quantity\": 8,\n      \"unit_price\": 75.00\n    }\n  ],\n  \"tax_amount\": 241.50,\n  \"notes\": \"Net 30 payment terms. E-transfer to accounting@firm.com.\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{BASE_URL}}/invoices", "host": ["{{BASE_URL}}"], "path": ["invoices"] }
+          }
+        },
+        {
+          "name": "Get Invoice",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/invoices/{{invoice_id}}", "host": ["{{BASE_URL}}"], "path": ["invoices", "{{invoice_id}}"] }
+          }
+        },
+        {
+          "name": "Update Invoice (unpaid only)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"due_date\": \"2026-06-30\",\n  \"notes\": \"Extended payment terms to June 30 per client request.\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{BASE_URL}}/invoices/{{invoice_id}}", "host": ["{{BASE_URL}}"], "path": ["invoices", "{{invoice_id}}"] }
+          }
+        },
+        {
+          "name": "Record Partial Payment",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"amount\": 1000.00,\n  \"payment_method\": \"bank_transfer\",\n  \"transaction_id\": \"TXN-20260520-001\",\n  \"received_date\": \"2026-05-20T14:30:00Z\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{BASE_URL}}/invoices/{{invoice_id}}/payment", "host": ["{{BASE_URL}}"], "path": ["invoices", "{{invoice_id}}", "payment"] }
+          }
+        },
+        {
+          "name": "Record Final Payment",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"amount\": 791.50,\n  \"payment_method\": \"bank_transfer\",\n  \"transaction_id\": \"TXN-20260527-001\",\n  \"received_date\": \"2026-05-27T09:00:00Z\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{BASE_URL}}/invoices/{{invoice_id}}/payment", "host": ["{{BASE_URL}}"], "path": ["invoices", "{{invoice_id}}", "payment"] }
+          }
+        },
+        {
+          "name": "Send Invoice to Client",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/invoices/{{invoice_id}}/send", "host": ["{{BASE_URL}}"], "path": ["invoices", "{{invoice_id}}", "send"] }
+          }
+        },
+        {
+          "name": "Client Invoices Summary",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/clients/{{client_id}}/invoices-summary", "host": ["{{BASE_URL}}"], "path": ["clients", "{{client_id}}", "invoices-summary"] }
+          }
+        },
+        {
+          "name": "Delete Invoice",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{BASE_URL}}/invoices/{{invoice_id}}", "host": ["{{BASE_URL}}"], "path": ["invoices", "{{invoice_id}}"] }
+          }
+        }
+      ]
+    }
+
+  ]
+}
