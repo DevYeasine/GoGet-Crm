@@ -22,7 +22,7 @@ class ListClientRequest extends FormRequest
             'status'      => ['nullable', Rule::in(Client::STATUSES)],
             'assigned_to' => ['nullable', 'uuid', 'exists:users,id'],
             'search'      => ['nullable', 'string', 'max:255'],
-            'per_page'    => ['nullable', 'integer', 'min:1', 'max:100'],
+            'per_page'    => ['nullable', 'integer', 'min:1', 'max:1000'],
         ];
     }
 

@@ -13,14 +13,21 @@ class Document extends Model
 {
     use HasUuid, OrderByLatest;
 
-    const STATUS_PENDING  = 'pending';
-    const STATUS_VERIFIED = 'verified';
-    const STATUS_REJECTED = 'rejected';
+    const STATUS_PENDING        = 'Pending Review';
+    const STATUS_VERIFIED       = 'Verified';
+    const STATUS_REJECTED       = 'Rejected';
+    const STATUS_PENDING_LEGACY = 'pending';
+    const STATUS_VERIFIED_LEGACY = 'verified';
 
     const STATUSES = [
         self::STATUS_PENDING,
         self::STATUS_VERIFIED,
         self::STATUS_REJECTED,
+        'pending',
+        'verified',
+        'rejected',
+        'Uploaded',
+        'Missing',
     ];
 
     /** MIME types allowed for upload */

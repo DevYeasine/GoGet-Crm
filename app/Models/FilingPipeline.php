@@ -43,35 +43,46 @@ class FilingPipeline extends Model
     const STAGE_COMPLETED           = 'Completed';
     const STAGE_REJECTED            = 'Rejected';
 
+    // Frontend stage names (FilingPipeline.jsx)
+    const STAGE_CLIENT_DATA_COLLECTION    = 'Client Data Collection';
+    const STAGE_INTERNAL_REVIEW           = 'Internal Review';
+    const STAGE_CRA_SUBMISSION            = 'CRA Submission';
+    const STAGE_FINAL_FILING_CONFIRMATION = 'Final Filing Confirmation';
+
     const STAGES = [
         self::STAGE_NOT_STARTED,
+        self::STAGE_CLIENT_DATA_COLLECTION,
         self::STAGE_DOCUMENT_COLLECTION,
+        self::STAGE_INTERNAL_REVIEW,
         self::STAGE_IN_REVIEW,
         self::STAGE_MANAGER_APPROVAL,
+        self::STAGE_CRA_SUBMISSION,
         self::STAGE_FILED,
+        self::STAGE_FINAL_FILING_CONFIRMATION,
         self::STAGE_COMPLETED,
         self::STAGE_REJECTED,
     ];
 
-    /** Stages after which no further work is expected (compliance scope excludes these). */
     const TERMINAL_STAGES = [
         self::STAGE_COMPLETED,
         self::STAGE_REJECTED,
         self::STAGE_FILED,
+        self::STAGE_FINAL_FILING_CONFIRMATION,
     ];
 
-    /**
-     * Allowed forward AND backward transitions.
-     * Enforced in FilingPipelineController::moveStage().
-     */
+    // Stage transitions — open-ended: if current stage not listed, any target is allowed
     const STAGE_TRANSITIONS = [
-        self::STAGE_NOT_STARTED         => [self::STAGE_DOCUMENT_COLLECTION],
-        self::STAGE_DOCUMENT_COLLECTION => [self::STAGE_IN_REVIEW, self::STAGE_NOT_STARTED],
-        self::STAGE_IN_REVIEW           => [self::STAGE_MANAGER_APPROVAL, self::STAGE_DOCUMENT_COLLECTION],
-        self::STAGE_MANAGER_APPROVAL    => [self::STAGE_FILED, self::STAGE_IN_REVIEW, self::STAGE_REJECTED],
-        self::STAGE_FILED               => [self::STAGE_COMPLETED, self::STAGE_REJECTED],
-        self::STAGE_COMPLETED           => [],
-        self::STAGE_REJECTED            => [self::STAGE_NOT_STARTED],
+        self::STAGE_NOT_STARTED          => [self::STAGE_CLIENT_DATA_COLLECTION, self::STAGE_DOCUMENT_COLLECTION],
+        self::STAGE_CLIENT_DATA_COLLECTION => [self::STAGE_INTERNAL_REVIEW, self::STAGE_MANAGER_APPROVAL],
+        self::STAGE_DOCUMENT_COLLECTION  => [self::STAGE_IN_REVIEW, self::STAGE_INTERNAL_REVIEW, self::STAGE_NOT_STARTED],
+        self::STAGE_INTERNAL_REVIEW      => [self::STAGE_MANAGER_APPROVAL, self::STAGE_CLIENT_DATA_COLLECTION],
+        self::STAGE_IN_REVIEW            => [self::STAGE_MANAGER_APPROVAL, self::STAGE_DOCUMENT_COLLECTION],
+        self::STAGE_MANAGER_APPROVAL     => [self::STAGE_CRA_SUBMISSION, self::STAGE_FILED, self::STAGE_IN_REVIEW, self::STAGE_INTERNAL_REVIEW, self::STAGE_REJECTED],
+        self::STAGE_CRA_SUBMISSION       => [self::STAGE_FINAL_FILING_CONFIRMATION, self::STAGE_COMPLETED, self::STAGE_REJECTED],
+        self::STAGE_FILED                => [self::STAGE_COMPLETED, self::STAGE_REJECTED],
+        self::STAGE_FINAL_FILING_CONFIRMATION => [self::STAGE_COMPLETED],
+        self::STAGE_COMPLETED            => [],
+        self::STAGE_REJECTED             => [self::STAGE_NOT_STARTED, self::STAGE_CLIENT_DATA_COLLECTION],
     ];
 
     // -------------------------------------------------------------------------
@@ -81,6 +92,7 @@ class FilingPipeline extends Model
     protected $fillable = [
         'client_id',
         'filing_type',
+        'filing_year',
         'current_stage',
         'stage_history',
         'manager_approved',

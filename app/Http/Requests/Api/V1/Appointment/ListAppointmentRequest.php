@@ -24,7 +24,7 @@ class ListAppointmentRequest extends FormRequest
             'start_after'       => ['nullable', 'date'],
             'start_before'      => ['nullable', 'date', 'after_or_equal:start_after'],
             'status'            => ['nullable', Rule::in(Appointment::STATUSES)],
-            'per_page'          => ['nullable', 'integer', 'min:1', 'max:100'],
+            'per_page'          => ['nullable', 'integer', 'min:1', 'max:1000'],
         ];
     }
 

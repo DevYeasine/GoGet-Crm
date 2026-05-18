@@ -66,18 +66,20 @@ class DocumentController extends Controller
         $file   = $request->file('file');
         $userId = $request->user()->id;
 
-        $path = Storage::disk('s3')->putFileAs(
-            'documents/' . $request->client_id,
-            $file,
-            uniqid('doc_', true) . '_' . $file->getClientOriginalName()
-        );
+        $disk     = config('filesystems.default', 'local') === 's3' ? 's3' : 'public';
+        $filename = uniqid('doc_', true) . '_' . $file->getClientOriginalName();
+        $subdir   = 'documents/' . ($request->client_id ?? 'general');
+        $path     = Storage::disk($disk)->putFileAs($subdir, $file, $filename);
+        $fileUrl  = $disk === 'public'
+            ? Storage::disk('public')->url($subdir . '/' . $filename)
+            : $path;
 
         $document = Document::create([
             'client_id'          => $request->client_id,
             'filing_pipeline_id' => $request->filing_pipeline_id,
-            'document_type'      => $request->document_type,
+            'document_type'      => $request->document_type ?? $file->getClientOriginalName(),
             'original_name'      => $file->getClientOriginalName(),
-            'file_url'           => $path,
+            'file_url'           => $fileUrl,
             'file_size'          => $file->getSize(),
             'mime_type'          => $file->getMimeType(),
             'status'             => Document::STATUS_PENDING,
@@ -89,6 +91,54 @@ class DocumentController extends Controller
         DocumentUploaded::dispatch($document);
 
         return ApiResponse::created(new DocumentResource($document->load('uploader')), 'Document uploaded successfully.');
+    }
+
+    /**
+     * Upload File Only — stores the file and returns { file_url } with no DB record.
+     * Used by integrations.Core.UploadFile on the frontend.
+     */
+    public function uploadFileOnly(\Illuminate\Http\Request $request): JsonResponse
+    {
+        $file = $request->file('file');
+        if (! $file) {
+            return ApiResponse::error('No file provided.', [], 422);
+        }
+
+        $disk     = config('filesystems.default', 'local') === 's3' ? 's3' : 'public';
+        $filename = uniqid('doc_', true) . '_' . $file->getClientOriginalName();
+        $subdir   = 'documents/uploads';
+        Storage::disk($disk)->putFileAs($subdir, $file, $filename);
+        $fileUrl  = $disk === 'public'
+            ? Storage::disk('public')->url($subdir . '/' . $filename)
+            : $subdir . '/' . $filename;
+
+        return ApiResponse::success(['file_url' => $fileUrl], 'File uploaded successfully.');
+    }
+
+    /**
+     * Create Document Record (from pre-uploaded file_url)
+     *
+     * Used when the file has already been uploaded and you only need to persist the metadata.
+     */
+    public function store(\Illuminate\Http\Request $request): JsonResponse
+    {
+        $data = $request->all();
+
+        $document = Document::create([
+            'client_id'          => $data['client_id'] ?? null,
+            'filing_pipeline_id' => $data['filing_pipeline_id'] ?? $data['service_filing_id'] ?? null,
+            'document_type'      => $data['document_type'] ?? $data['document_name'] ?? 'Unknown',
+            'original_name'      => $data['document_name'] ?? $data['original_name'] ?? 'document',
+            'file_url'           => $data['file_url'] ?? null,
+            'file_size'          => $data['file_size'] ?? 0,
+            'mime_type'          => $data['mime_type'] ?? 'application/octet-stream',
+            'status'             => $data['status'] ?? Document::STATUS_PENDING,
+            'uploaded_by'        => auth()->id(),
+            'metadata'           => $data['metadata'] ?? null,
+            'tags'               => $data['tags'] ?? null,
+        ]);
+
+        return ApiResponse::created(new DocumentResource($document->load('uploader')), 'Document created successfully.');
     }
 
     /**

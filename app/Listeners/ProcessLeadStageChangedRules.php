@@ -12,9 +12,7 @@ class ProcessLeadStageChangedRules
 
     public function handle(LeadStageChanged $event): void
     {
-        // Merge stage info into a context object the engine can inspect
         $lead = $event->lead;
-        $lead->setRelation('_stageContext', null); // no-op; we pass extra via dynamic props
 
         $this->engine->processWithContext(
             AutomationRule::TRIGGER_STAGE_CHANGE,

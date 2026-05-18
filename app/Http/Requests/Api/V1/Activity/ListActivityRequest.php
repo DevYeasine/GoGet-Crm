@@ -24,7 +24,7 @@ class ListActivityRequest extends FormRequest
             'from_date'   => ['nullable', 'date'],
             'to_date'     => ['nullable', 'date', 'after_or_equal:from_date'],
             'user_id'     => ['nullable', 'uuid', 'exists:users,id'],
-            'per_page'    => ['nullable', 'integer', 'min:1', 'max:100'],
+            'per_page'    => ['nullable', 'integer', 'min:1', 'max:1000'],
         ];
     }
 

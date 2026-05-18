@@ -16,40 +16,51 @@ class Lead extends Model
 {
     use HasUuid, OrderByLatest, SoftDeletes;
 
-    const STAGE_NEW         = 'New';
-    const STAGE_CONTACTED   = 'Contacted';
-    const STAGE_QUALIFIED   = 'Qualified';
-    const STAGE_PROPOSAL    = 'Proposal';
-    const STAGE_NEGOTIATION = 'Negotiation';
-    const STAGE_CLOSED_WON  = 'Closed Won';
-    const STAGE_CLOSED_LOST = 'Closed Lost';
-
+    // All stage values used across Hot + Cold pipelines in the frontend
     const STAGES = [
-        self::STAGE_NEW,
-        self::STAGE_CONTACTED,
-        self::STAGE_QUALIFIED,
-        self::STAGE_PROPOSAL,
-        self::STAGE_NEGOTIATION,
-        self::STAGE_CLOSED_WON,
-        self::STAGE_CLOSED_LOST,
+        'New Lead',
+        'Mail Sent',
+        '1st Follow-Up',
+        '2nd Follow-Up',
+        'Replied',
+        'Contacted',
+        'Estimate Sent',
+        'Closed Leads',
+        'Lost Leads',
+        'False Leads',
+        // Legacy values kept for backward-compat
+        'New', 'Qualified', 'Proposal', 'Negotiation', 'Closed Won', 'Closed Lost',
     ];
 
     protected $fillable = [
         'name',
+        'contact_name',
         'email',
         'phone',
         'company_name',
+        'lead_type',
         'stage',
         'probability',
         'pipeline_type',
         'assigned_to',
         'converted_to_client_id',
         'source',
+        'lead_source',
+        'referral_source',
+        'services_interested',
+        'estimated_value',
+        'urgency',
+        'next_follow_up',
         'notes',
         'lost_reason',
     ];
 
-    // Holds pre-save stage value during an update cycle; keyed by model id.
+    protected $casts = [
+        'services_interested' => 'array',
+        'next_follow_up'      => 'date',
+        'estimated_value'     => 'decimal:2',
+    ];
+
     private static array $pendingStageChanges = [];
 
     protected static function boot(): void
@@ -57,14 +68,18 @@ class Lead extends Model
         parent::boot();
 
         static::created(function (Lead $lead) {
-            Activity::create([
-                'lead_id'     => $lead->id,
-                'type'        => Activity::TYPE_LEAD_CREATED,
-                'description' => "Lead '{$lead->name}' was created.",
-                'created_by'  => auth()->id() ?? $lead->assigned_to,
-            ]);
+            try {
+                Activity::create([
+                    'lead_id'     => $lead->id,
+                    'type'        => Activity::TYPE_LEAD_CREATED,
+                    'description' => "Lead '" . ($lead->contact_name ?: $lead->name) . "' was created.",
+                    'created_by'  => auth()->id() ?? $lead->assigned_to,
+                ]);
 
-            LeadCreated::dispatch($lead);
+                LeadCreated::dispatch($lead);
+            } catch (\Throwable $e) {
+                // Don't fail the create if activity logging fails
+            }
         });
 
         static::updating(function (Lead $lead) {
@@ -78,16 +93,20 @@ class Lead extends Model
                 $fromStage = self::$pendingStageChanges[$lead->id];
                 unset(self::$pendingStageChanges[$lead->id]);
 
-                Activity::create([
-                    'lead_id'     => $lead->id,
-                    'type'        => Activity::TYPE_STAGE_CHANGE,
-                    'description' => "Stage changed from '{$fromStage}' to '{$lead->stage}'.",
-                    'from_stage'  => $fromStage,
-                    'to_stage'    => $lead->stage,
-                    'created_by'  => auth()->id() ?? $lead->assigned_to,
-                ]);
+                try {
+                    Activity::create([
+                        'lead_id'     => $lead->id,
+                        'type'        => Activity::TYPE_STAGE_CHANGE,
+                        'description' => "Stage changed from '{$fromStage}' to '{$lead->stage}'.",
+                        'from_stage'  => $fromStage,
+                        'to_stage'    => $lead->stage,
+                        'created_by'  => auth()->id() ?? $lead->assigned_to,
+                    ]);
 
-                LeadStageChanged::dispatch($lead, $fromStage, $lead->stage);
+                    LeadStageChanged::dispatch($lead, $fromStage, $lead->stage);
+                } catch (\Throwable $e) {
+                    // Don't fail the update if activity logging fails
+                }
             }
         });
     }
@@ -138,7 +157,9 @@ class Lead extends Model
 
         return $query->where(function (Builder $q) use ($term) {
             $q->where('name', 'like', "%{$term}%")
-              ->orWhere('email', 'like', "%{$term}%");
+              ->orWhere('contact_name', 'like', "%{$term}%")
+              ->orWhere('email', 'like', "%{$term}%")
+              ->orWhere('company_name', 'like', "%{$term}%");
         });
     }
 }

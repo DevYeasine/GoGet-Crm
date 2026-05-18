@@ -21,9 +21,9 @@ class ListLeadRequest extends FormRequest
         return [
             'stage'         => ['nullable', Rule::in(Lead::STAGES)],
             'assigned_to'   => ['nullable', 'uuid', 'exists:users,id'],
-            'pipeline_type' => ['nullable', 'string', 'max:100'],
+            'pipeline_type' => ['nullable', 'string', 'max:1000'],
             'search'        => ['nullable', 'string', 'max:255'],
-            'per_page'      => ['nullable', 'integer', 'min:1', 'max:100'],
+            'per_page'      => ['nullable', 'integer', 'min:1', 'max:1000'],
         ];
     }
 

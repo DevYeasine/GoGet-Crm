@@ -19,17 +19,18 @@ class UpdateAppointmentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'client_id'    => ['sometimes', 'required', 'uuid', 'exists:clients,id'],
-            'title'        => ['sometimes', 'required', 'string', 'max:255'],
-            'description'  => ['nullable', 'string', 'max:5000'],
-            'start_time'   => ['sometimes', 'required', 'date'],
-            'end_time'     => ['sometimes', 'required', 'date', 'after:start_time'],
-            'assigned_to'  => ['sometimes', 'required', 'array', 'min:1'],
-            'assigned_to.*'=> ['required', 'email', 'max:255'],
-            'status'       => ['nullable', Rule::in(Appointment::STATUSES)],
-            'location'     => ['nullable', 'string', 'max:255'],
-            'meeting_link' => ['nullable', 'url', 'max:500'],
-            'notes'        => ['nullable', 'string', 'max:5000'],
+            'client_id'        => ['nullable', 'uuid', 'exists:clients,id'],
+            'title'            => ['nullable', 'string', 'max:255'],
+            'description'      => ['nullable', 'string', 'max:5000'],
+            'appointment_type' => ['nullable', 'string', 'max:100'],
+            'start_time'       => ['nullable', 'date'],
+            'end_time'         => ['nullable', 'date'],
+            'assigned_to'      => ['nullable', 'array'],
+            'assigned_to.*'    => ['nullable', 'string', 'max:255'],
+            'status'           => ['nullable', Rule::in(Appointment::STATUSES)],
+            'location'         => ['nullable', 'string', 'max:255'],
+            'meeting_link'     => ['nullable', 'string', 'max:500'],
+            'notes'            => ['nullable', 'string', 'max:5000'],
         ];
     }
 

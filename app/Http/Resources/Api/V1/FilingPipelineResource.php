@@ -19,6 +19,7 @@ class FilingPipelineResource extends JsonResource
                 'business_number' => $this->client->business_number,
             ]),
             'filing_type'          => $this->filing_type,
+            'filing_year'          => $this->filing_year,
             'current_stage'        => $this->current_stage,
             'allowed_transitions'  => $this->allowedTransitions(),
             'stage_history'        => $this->stage_history ?? [],

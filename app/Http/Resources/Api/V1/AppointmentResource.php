@@ -16,9 +16,10 @@ class AppointmentResource extends JsonResource
                 'id'           => $this->client->id,
                 'legal_name'   => $this->client->legal_name,
             ]),
-            'title'         => $this->title,
-            'description'   => $this->description,
-            'start_time'    => $this->start_time?->toISOString(),
+            'title'            => $this->title,
+            'description'      => $this->description,
+            'appointment_type' => $this->appointment_type,
+            'start_time'       => $this->start_time?->toISOString(),
             'end_time'      => $this->end_time?->toISOString(),
             'duration_mins' => $this->start_time && $this->end_time
                 ? $this->start_time->diffInMinutes($this->end_time)

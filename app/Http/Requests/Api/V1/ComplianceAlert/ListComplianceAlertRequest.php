@@ -24,7 +24,7 @@ class ListComplianceAlertRequest extends FormRequest
             'type'               => ['nullable', Rule::in(ComplianceAlert::TYPES)],
             'severity'           => ['nullable', Rule::in(ComplianceAlert::SEVERITIES)],
             'status'             => ['nullable', Rule::in(ComplianceAlert::STATUSES)],
-            'per_page'           => ['nullable', 'integer', 'min:1', 'max:100'],
+            'per_page'           => ['nullable', 'integer', 'min:1', 'max:1000'],
         ];
     }
 

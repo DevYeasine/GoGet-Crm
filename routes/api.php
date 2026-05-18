@@ -42,8 +42,15 @@ Route::prefix('v1')->group(function () {
     |----------------------------------------------------------------------
     */
     Route::middleware('auth:sanctum')->group(function () {
-        Route::post('/logout',  [AuthController::class, 'logout'])->name('api.v1.logout');
-        Route::get('/profile',  [AuthController::class, 'profile'])->name('api.v1.profile');
+        Route::post('/logout',   [AuthController::class, 'logout'])->name('api.v1.logout');
+        Route::get('/profile',   [AuthController::class, 'profile'])->name('api.v1.profile');
+        Route::put('/profile',   [AuthController::class, 'updateProfile'])->name('api.v1.profile.update');
+
+        // User management (admin only)
+        Route::middleware('role:admin')->group(function () {
+            Route::get('/users',        [AuthController::class, 'listUsers'])->name('api.v1.users.index');
+            Route::put('/users/{user}', [AuthController::class, 'updateUser'])->name('api.v1.users.update');
+        });
 
         /*
         |------------------------------------------------------------------
@@ -54,6 +61,9 @@ Route::prefix('v1')->group(function () {
             Route::get('/',  [ActivityController::class, 'index'])->name('index');
             Route::post('/', [ActivityController::class, 'store'])->name('store');
         });
+
+        // Lightweight file-only upload — returns { file_url } with no DB record
+        Route::post('upload', [DocumentController::class, 'uploadFileOnly'])->name('api.v1.upload');
 
         Route::get('leads/{lead}/activities',     [ActivityController::class, 'leadTimeline'])
             ->name('api.v1.leads.activities');
@@ -159,6 +169,7 @@ Route::prefix('v1')->group(function () {
         */
         Route::prefix('documents')->name('api.v1.documents.')->group(function () {
             Route::get('/',                      [DocumentController::class, 'index'])->name('index');
+            Route::post('/',                     [DocumentController::class, 'store'])->name('store');
             Route::post('/upload',               [DocumentController::class, 'upload'])->name('upload');
             Route::get('/{document}',            [DocumentController::class, 'show'])->name('show');
             Route::put('/{document}',            [DocumentController::class, 'update'])->name('update');
@@ -216,6 +227,7 @@ Route::prefix('v1')->group(function () {
             Route::put('/{invoice}',              [InvoiceController::class, 'update'])->name('update');
             Route::post('/{invoice}/payment',     [InvoiceController::class, 'recordPayment'])->name('payment');
             Route::post('/{invoice}/send',        [InvoiceController::class, 'send'])->name('send');
+            Route::get('/{invoice}/pdf',          [InvoiceController::class, 'downloadPdf'])->name('pdf');
             Route::delete('/{invoice}',           [InvoiceController::class, 'destroy'])->name('destroy');
         });
 

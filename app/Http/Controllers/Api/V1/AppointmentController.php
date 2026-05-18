@@ -58,30 +58,36 @@ class AppointmentController extends Controller
     {
         $startTime = Carbon::parse($request->start_time);
         $endTime   = Carbon::parse($request->end_time);
-        $emails    = $request->assigned_to;
+        $emails    = $request->assigned_to ?? [];
 
-        $conflicts = Appointment::findConflicts($emails, $startTime, $endTime);
-
-        if (! empty($conflicts)) {
-            return ApiResponse::error(
-                'Scheduling conflict detected. One or more assignees are unavailable.',
-                $conflicts,
-                409
-            );
+        if (!empty($emails)) {
+            $conflicts = Appointment::findConflicts($emails, $startTime, $endTime);
+            if (!empty($conflicts)) {
+                return ApiResponse::error(
+                    'Scheduling conflict detected. One or more assignees are unavailable.',
+                    $conflicts,
+                    409
+                );
+            }
         }
 
         $appointment = Appointment::create([
             ...$request->validated(),
-            'created_by' => auth()->id(),
-        ]);
-
-        Activity::create([
-            'client_id'   => $appointment->client_id,
-            'type'        => Activity::TYPE_APPOINTMENT_CREATED,
-            'description' => "Appointment '{$appointment->title}' scheduled for {$startTime->toDateTimeString()}.",
-            'metadata'    => ['appointment_id' => $appointment->id],
+            'assigned_to' => $emails ?: null,
             'created_by'  => auth()->id(),
         ]);
+
+        try {
+            Activity::create([
+                'client_id'   => $appointment->client_id,
+                'type'        => Activity::TYPE_APPOINTMENT_CREATED,
+                'description' => "Appointment '{$appointment->title}' scheduled for {$startTime->toDateTimeString()}.",
+                'metadata'    => ['appointment_id' => $appointment->id],
+                'created_by'  => auth()->id(),
+            ]);
+        } catch (\Throwable $e) {
+            // Don't fail appointment creation if activity logging fails
+        }
 
         $appointment->load('client', 'creator');
 

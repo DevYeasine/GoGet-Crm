@@ -11,22 +11,22 @@ return new class extends Migration
         Schema::create('documents', function (Blueprint $table) {
             $table->uuid('id')->primary();
 
-            $table->uuid('client_id');
-            $table->foreign('client_id')->references('id')->on('clients')->cascadeOnDelete();
+            $table->uuid('client_id')->nullable();
+            $table->foreign('client_id')->references('id')->on('clients')->nullOnDelete();
 
             $table->uuid('filing_pipeline_id')->nullable();
             $table->foreign('filing_pipeline_id')->references('id')->on('filing_pipelines')->nullOnDelete();
 
-            $table->string('document_type', 100);
+            $table->string('document_type', 100)->nullable();
             $table->string('original_name');
-            $table->string('file_url');          // S3 object key (private path)
-            $table->unsignedBigInteger('file_size'); // bytes
-            $table->string('mime_type', 100);
+            $table->string('file_url')->nullable();
+            $table->unsignedBigInteger('file_size')->default(0);
+            $table->string('mime_type', 100)->nullable();
 
-            $table->enum('status', ['pending', 'verified', 'rejected'])->default('pending');
+            $table->string('status', 50)->default('Pending Review');
 
-            $table->uuid('uploaded_by');
-            $table->foreign('uploaded_by')->references('id')->on('users')->cascadeOnDelete();
+            $table->uuid('uploaded_by')->nullable();
+            $table->foreign('uploaded_by')->references('id')->on('users')->nullOnDelete();
 
             $table->json('metadata')->nullable();
             $table->json('tags')->nullable();

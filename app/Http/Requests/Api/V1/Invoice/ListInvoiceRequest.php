@@ -21,7 +21,7 @@ class ListInvoiceRequest extends FormRequest
             'payment_status' => ['nullable', 'in:' . implode(',', Invoice::STATUSES)],
             'date_from'      => ['nullable', 'date'],
             'date_to'        => ['nullable', 'date', 'after_or_equal:date_from'],
-            'per_page'       => ['nullable', 'integer', 'min:1', 'max:100'],
+            'per_page'       => ['nullable', 'integer', 'min:1', 'max:1000'],
         ];
     }
 

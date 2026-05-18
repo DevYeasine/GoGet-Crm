@@ -31,10 +31,12 @@ class DocumentResource extends JsonResource
                     ? ['id' => $this->checklistItem->id, 'item_name' => $this->checklistItem->item_name]
                     : null
             ),
-            'download_url'        => $this->when(
-                $this->file_url && config('filesystems.default') === 's3',
-                fn() => Storage::disk('s3')->temporaryUrl($this->file_url, now()->addMinutes(15))
-            ),
+            'file_url'            => $this->file_url,
+            'download_url'        => $this->file_url
+                ? (config('filesystems.default') === 's3'
+                    ? Storage::disk('s3')->temporaryUrl($this->file_url, now()->addMinutes(15))
+                    : $this->file_url)
+                : null,
             'created_at'          => $this->created_at?->toIso8601String(),
             'updated_at'          => $this->updated_at?->toIso8601String(),
         ];

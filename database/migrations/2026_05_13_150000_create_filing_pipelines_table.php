@@ -14,17 +14,12 @@ return new class extends Migration
             $table->uuid('client_id');
             $table->foreign('client_id')->references('id')->on('clients')->cascadeOnDelete();
 
-            $table->enum('filing_type', ['T2', 'T4', 'GST/HST', 'PST', 'WSIB']);
+            // Use string so frontend can send any filing type (T1, T2, T4, T3, T5, GST/HST, etc.)
+            $table->string('filing_type', 100);
+            $table->smallInteger('filing_year')->nullable();
 
-            $table->enum('current_stage', [
-                'Not Started',
-                'Document Collection',
-                'In Review',
-                'Manager Approval',
-                'Filed',
-                'Completed',
-                'Rejected',
-            ])->default('Not Started');
+            // Use string so frontend can use any stage name without enum mismatch
+            $table->string('current_stage', 150)->default('Not Started');
 
             // Append-only audit trail: [{stage, changed_at, changed_by, notes}]
             $table->json('stage_history')->nullable();
@@ -47,7 +42,7 @@ return new class extends Migration
             $table->index('current_stage');
             $table->index('due_date');
             $table->index(['client_id', 'filing_type']);
-            $table->index(['current_stage', 'due_date']); // compliance alert scans
+            $table->index(['current_stage', 'due_date']);
         });
     }
 

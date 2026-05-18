@@ -18,25 +18,61 @@ class UpdateClientRequest extends FormRequest
 
     public function rules(): array
     {
-        $clientId = $this->route('client');
-
         return [
-            'legal_name'     => ['sometimes', 'required', 'string', 'max:255'],
-            'operating_name' => ['nullable', 'string', 'max:255'],
-            'business_number'=> ['sometimes', 'required', 'string', 'max:50',
-                Rule::unique('clients', 'business_number')->ignore($clientId),
-            ],
-            'email'          => ['sometimes', 'required', 'email', 'max:255',
-                Rule::unique('clients', 'email')->ignore($clientId),
-            ],
-            'phone'          => ['sometimes', 'required', 'string', 'max:30'],
-            'address'        => ['nullable', 'string', 'max:500'],
-            'city'           => ['nullable', 'string', 'max:100'],
-            'province'       => ['nullable', 'string', 'max:50'],
-            'postal_code'    => ['nullable', 'string', 'max:20'],
-            'country'        => ['nullable', 'string', 'max:100'],
-            'assigned_to'    => ['sometimes', 'required', 'uuid', 'exists:users,id'],
-            'notes'          => ['nullable', 'string', 'max:5000'],
+            'client_type'               => ['nullable', Rule::in(['Business', 'Individual'])],
+            'individual_type'           => ['nullable', 'string', 'max:100'],
+            'business_type'             => ['nullable', 'string', 'max:100'],
+            'legal_name'                => ['sometimes', 'required', 'string', 'max:255'],
+            'operating_name'            => ['nullable', 'string', 'max:255'],
+            'industry'                  => ['nullable', 'string', 'max:255'],
+
+            'primary_contact_name'      => ['nullable', 'string', 'max:255'],
+            'contact_person_position'   => ['nullable', 'string', 'max:255'],
+            'contact_person_email'      => ['nullable', 'email', 'max:255'],
+            'contact_person_phone'      => ['nullable', 'string', 'max:30'],
+            'primary_email'             => ['nullable', 'email', 'max:255'],
+            'primary_phone'             => ['nullable', 'string', 'max:30'],
+            'website'                   => ['nullable', 'string', 'max:255'],
+            'address'                   => ['nullable', 'string', 'max:500'],
+            'city'                      => ['nullable', 'string', 'max:100'],
+            'province'                  => ['nullable', 'string', 'max:50'],
+            'postal_code'               => ['nullable', 'string', 'max:20'],
+            'country'                   => ['nullable', 'string', 'max:100'],
+            'preferred_contact_method'  => ['nullable', 'string', 'max:100'],
+            'preferred_office'          => ['nullable', 'string', 'max:100'],
+
+            'business_number'           => ['nullable', 'string', 'max:50'],
+            'gst_hst_number'            => ['nullable', 'string', 'max:50'],
+            'pst_number'                => ['nullable', 'string', 'max:50'],
+            'payroll_number'            => ['nullable', 'string', 'max:50'],
+            'corp_number_federal'       => ['nullable', 'string', 'max:50'],
+            'corp_number_provincial'    => ['nullable', 'string', 'max:50'],
+            'fiscal_year_end'           => ['nullable', 'string', 'max:10'],
+            'incorporation_date'        => ['nullable', 'date'],
+            'number_of_shareholders'    => ['nullable', 'integer', 'min:0'],
+            'number_of_employees'       => ['nullable', 'integer', 'min:0'],
+
+            'annual_revenue'            => ['nullable', 'string', 'max:100'],
+            'last_year_revenue'         => ['nullable', 'string', 'max:100'],
+            'payroll_frequency'         => ['nullable', 'string', 'max:50'],
+            'current_accounting_software' => ['nullable', 'string', 'max:100'],
+            'previous_accountant'       => ['nullable', 'string', 'max:255'],
+            'outstanding_issues'        => ['nullable', 'string', 'max:5000'],
+
+            'services_needed'           => ['nullable', 'array'],
+            'services_needed.*'         => ['string'],
+            'special_requirements'      => ['nullable', 'string', 'max:1000'],
+            'lead_source'               => ['nullable', 'string', 'max:100'],
+            'referral_source'           => ['nullable', 'string', 'max:255'],
+            'urgency_level'             => ['nullable', 'string', 'max:50'],
+            'desired_start_date'        => ['nullable', 'date'],
+            'client_value_tier'         => ['nullable', 'string', 'max:50'],
+            'onboarding_checklist'      => ['nullable', 'array'],
+
+            'status'                    => ['nullable', Rule::in(Client::STATUSES)],
+            'assigned_to'               => ['nullable', 'uuid', 'exists:users,id'],
+
+            'notes'                     => ['nullable', 'string', 'max:5000'],
         ];
     }
 

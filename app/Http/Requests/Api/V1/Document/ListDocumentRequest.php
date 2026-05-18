@@ -19,9 +19,9 @@ class ListDocumentRequest extends FormRequest
         return [
             'client_id'          => ['nullable', 'uuid', 'exists:clients,id'],
             'filing_pipeline_id' => ['nullable', 'uuid', 'exists:filing_pipelines,id'],
-            'document_type'      => ['nullable', 'string', 'max:100'],
+            'document_type'      => ['nullable', 'string', 'max:1000'],
             'status'             => ['nullable', 'in:' . implode(',', Document::STATUSES)],
-            'per_page'           => ['nullable', 'integer', 'min:1', 'max:100'],
+            'per_page'           => ['nullable', 'integer', 'min:1', 'max:1000'],
         ];
     }
 

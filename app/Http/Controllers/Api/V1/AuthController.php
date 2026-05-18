@@ -106,4 +106,70 @@ class AuthController extends Controller
             'Profile retrieved successfully'
         );
     }
+
+    /**
+     * Update Profile
+     *
+     * Update the authenticated user's name or email.
+     *
+     * @response 200 {"success":true,"message":"Profile updated successfully","data":{"id":"01hx...","name":"Jane Doe","email":"jane@example.com","role":"user"}}
+     */
+    public function updateProfile(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'name'  => 'sometimes|string|max:255',
+            'email' => 'sometimes|email|unique:users,email,' . $request->user()->id,
+        ]);
+
+        $request->user()->update($data);
+
+        return ApiResponse::success(
+            new UserResource($request->user()->fresh()),
+            'Profile updated successfully'
+        );
+    }
+
+    /**
+     * List Users
+     *
+     * Returns all users. Admin only.
+     *
+     * @response 200 {"success":true,"message":"Users retrieved successfully","data":[{"id":"01hx...","name":"Jane Doe","email":"jane@example.com","role":"user"}]}
+     */
+    public function listUsers(): JsonResponse
+    {
+        $users = User::orderBy('name')->get();
+
+        return ApiResponse::success(
+            UserResource::collection($users),
+            'Users retrieved successfully'
+        );
+    }
+
+    /**
+     * Update User
+     *
+     * Update a user's name, email, or role. Admin only.
+     *
+     * @urlParam user string required The user's UUID.
+     * @response 200 {"success":true,"message":"User updated successfully","data":{"id":"01hx...","name":"Jane Doe","email":"jane@example.com","role":"manager"}}
+     */
+    public function updateUser(Request $request, string $id): JsonResponse
+    {
+        $user = User::find($id);
+
+        if (! $user) {
+            return ApiResponse::notFound('User not found.');
+        }
+
+        $data = $request->validate([
+            'name'  => 'sometimes|string|max:255',
+            'email' => 'sometimes|email|unique:users,email,' . $id,
+            'role'  => 'sometimes|in:' . implode(',', User::ROLES),
+        ]);
+
+        $user->update($data);
+
+        return ApiResponse::success(new UserResource($user->fresh()), 'User updated successfully');
+    }
 }

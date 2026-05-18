@@ -23,7 +23,7 @@ class ListFilingPipelineRequest extends FormRequest
             'filing_type'   => ['nullable', Rule::in(FilingPipeline::FILING_TYPES)],
             'current_stage' => ['nullable', Rule::in(FilingPipeline::STAGES)],
             'due_soon'      => ['nullable', 'boolean'],
-            'per_page'      => ['nullable', 'integer', 'min:1', 'max:100'],
+            'per_page'      => ['nullable', 'integer', 'min:1', 'max:1000'],
         ];
     }
 

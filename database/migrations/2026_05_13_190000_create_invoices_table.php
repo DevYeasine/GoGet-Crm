@@ -16,28 +16,38 @@ return new class extends Migration
             $table->uuid('client_id');
             $table->foreign('client_id')->references('id')->on('clients')->cascadeOnDelete();
 
-            $table->date('issue_date');
-            $table->date('due_date');
+            // Optional link to a service filing
+            $table->uuid('service_filing_id')->nullable();
 
-            $table->json('line_items');
+            // Frontend uses 'invoice_date'; 'issue_date' kept as alias column
+            $table->date('invoice_date')->nullable();
+            $table->date('issue_date')->nullable();   // alias / legacy
+            $table->date('due_date')->nullable();
 
-            $table->decimal('subtotal',      10, 2);
-            $table->decimal('tax_amount',    10, 2)->default(0);
-            $table->decimal('total_amount',  10, 2);
-            $table->decimal('amount_paid',   10, 2)->default(0);
-            $table->decimal('balance_due',   10, 2);
+            $table->json('line_items')->nullable();
 
-            $table->enum('payment_status', ['unpaid', 'partially_paid', 'paid', 'overdue'])->default('unpaid');
-            $table->enum('payment_method', ['bank_transfer', 'credit_card', 'cash', 'cheque'])->nullable();
+            $table->decimal('subtotal',      12, 2)->default(0);
+            $table->decimal('tax_rate',       5, 4)->default(0.05);
+            $table->decimal('tax_amount',    12, 2)->default(0);
+            $table->decimal('total_amount',  12, 2)->default(0);
+            $table->decimal('amount_paid',   12, 2)->default(0);
+            $table->decimal('balance_due',   12, 2)->default(0);
+
+            // Frontend uses: 'Pending', 'Paid', 'Partial', 'Overdue'
+            $table->string('payment_status', 50)->default('Pending');
+            $table->string('payment_method', 100)->nullable();
+            $table->date('payment_date')->nullable();
             $table->timestamp('payment_received_date')->nullable();
 
+            $table->string('terms', 100)->nullable();
             $table->text('notes')->nullable();
 
             $table->boolean('sent_to_client')->default(false);
             $table->timestamp('sent_date')->nullable();
 
-            $table->uuid('created_by');
-            $table->foreign('created_by')->references('id')->on('users')->cascadeOnDelete();
+            // created_by is nullable so frontend doesn't need to supply it
+            $table->uuid('created_by')->nullable();
+            $table->foreign('created_by')->references('id')->on('users')->nullOnDelete();
 
             $table->softDeletes();
             $table->timestamps();

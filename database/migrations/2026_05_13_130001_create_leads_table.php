@@ -10,26 +10,40 @@ return new class extends Migration
     {
         Schema::create('leads', function (Blueprint $table) {
             $table->uuid('id')->primary();
-            $table->string('name');
-            $table->string('email');
-            $table->string('phone');
-            $table->string('company_name')->nullable();
 
-            $table->enum('stage', [
-                'New', 'Contacted', 'Qualified',
-                'Proposal', 'Negotiation', 'Closed Won', 'Closed Lost',
-            ])->default('New');
+            // Contact info — frontend uses contact_name; name is the canonical column
+            $table->string('name')->nullable();
+            $table->string('contact_name', 255)->nullable(); // alias / display name
+            $table->string('email')->nullable();
+            $table->string('phone', 30)->nullable();
+            $table->string('company_name')->nullable();
+            $table->string('lead_type', 100)->nullable();   // 'Individual' | 'Business'
+
+            // Pipeline stage — all values the frontend uses across Hot + Cold pipelines
+            $table->string('stage', 100)->default('New Lead');
 
             $table->unsignedTinyInteger('probability')->default(0);
-            $table->string('pipeline_type', 100)->default('B2B');
+            $table->string('pipeline_type', 100)->default('Hot Lead'); // 'Hot Lead' | 'Cold Lead'
 
-            $table->uuid('assigned_to');
-            $table->foreign('assigned_to')->references('id')->on('users')->cascadeOnDelete();
+            // Assignment (nullable — frontend may omit)
+            $table->uuid('assigned_to')->nullable();
+            $table->foreign('assigned_to')->references('id')->on('users')->nullOnDelete();
 
             $table->uuid('converted_to_client_id')->nullable();
             $table->foreign('converted_to_client_id')->references('id')->on('clients')->nullOnDelete();
 
-            $table->string('source', 100)->nullable();
+            // Source / categorisation
+            $table->string('source', 100)->nullable();       // internal alias
+            $table->string('lead_source', 100)->nullable();  // frontend-facing field
+            $table->string('referral_source', 255)->nullable();
+
+            // Services & value
+            $table->json('services_interested')->nullable();
+            $table->decimal('estimated_value', 12, 2)->nullable();
+            $table->string('urgency', 100)->nullable();
+            $table->date('next_follow_up')->nullable();
+
+            // Freeform fields
             $table->text('notes')->nullable();
             $table->text('lost_reason')->nullable();
 

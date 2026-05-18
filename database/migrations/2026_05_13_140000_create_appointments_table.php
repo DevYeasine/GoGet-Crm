@@ -11,15 +11,16 @@ return new class extends Migration
         Schema::create('appointments', function (Blueprint $table) {
             $table->uuid('id')->primary();
 
-            $table->uuid('client_id');
-            $table->foreign('client_id')->references('id')->on('clients')->cascadeOnDelete();
+            $table->uuid('client_id')->nullable();
+            $table->foreign('client_id')->references('id')->on('clients')->nullOnDelete();
 
             $table->string('title');
             $table->text('description')->nullable();
+            $table->string('appointment_type', 100)->nullable();
             $table->dateTime('start_time');
             $table->dateTime('end_time');
 
-            $table->json('assigned_to'); // array of user emails
+            $table->json('assigned_to')->nullable(); // array of user emails / ids
 
             $table->enum('status', [
                 'Scheduled', 'Confirmed', 'Completed', 'Cancelled', 'No Show',
@@ -29,8 +30,8 @@ return new class extends Migration
             $table->string('location')->nullable();
             $table->string('meeting_link')->nullable();
 
-            $table->uuid('created_by');
-            $table->foreign('created_by')->references('id')->on('users')->cascadeOnDelete();
+            $table->uuid('created_by')->nullable();
+            $table->foreign('created_by')->references('id')->on('users')->nullOnDelete();
 
             $table->text('notes')->nullable();
 
@@ -41,7 +42,7 @@ return new class extends Migration
             $table->index('status');
             $table->index('start_time');
             $table->index(['status', 'start_time']);
-            $table->index(['reminder_sent', 'start_time']); // reminder job scan
+            $table->index(['reminder_sent', 'start_time']);
         });
     }
 

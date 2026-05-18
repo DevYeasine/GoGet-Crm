@@ -39,6 +39,7 @@ class Appointment extends Model
         'client_id',
         'title',
         'description',
+        'appointment_type',
         'start_time',
         'end_time',
         'assigned_to',

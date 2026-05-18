@@ -14,50 +14,100 @@ class Client extends Model
 {
     use HasUuid, OrderByLatest, SoftDeletes;
 
-    const STATUS_ACTIVE   = 'Active';
-    const STATUS_INACTIVE = 'Inactive';
-    const STATUS_PENDING  = 'Pending';
+    const STATUS_ACTIVE      = 'Active';
+    const STATUS_INACTIVE    = 'Inactive';
+    const STATUS_PENDING     = 'Pending';
+    const STATUS_ONBOARDING  = 'Onboarding';
+    const STATUS_ARCHIVED    = 'Archived';
 
     const STATUSES = [
         self::STATUS_ACTIVE,
         self::STATUS_INACTIVE,
         self::STATUS_PENDING,
+        self::STATUS_ONBOARDING,
+        self::STATUS_ARCHIVED,
     ];
 
     protected $fillable = [
+        // Identity
+        'client_type',
+        'individual_type',
+        'business_type',
         'legal_name',
         'operating_name',
-        'business_number',
-        'email',
-        'phone',
+        'industry',
+
+        // Contact
+        'primary_contact_name',
+        'contact_person_position',
+        'contact_person_email',
+        'contact_person_phone',
+        'primary_email',
+        'primary_phone',
+        'website',
         'address',
         'city',
         'province',
         'postal_code',
         'country',
+        'preferred_contact_method',
+        'preferred_office',
+
+        // Tax / business numbers
+        'business_number',
+        'gst_hst_number',
+        'pst_number',
+        'payroll_number',
+        'corp_number_federal',
+        'corp_number_provincial',
+        'fiscal_year_end',
+        'incorporation_date',
+        'number_of_shareholders',
+        'number_of_employees',
+
+        // Financial
+        'annual_revenue',
+        'last_year_revenue',
+        'payroll_frequency',
+        'current_accounting_software',
+        'previous_accountant',
+        'outstanding_issues',
+
+        // Services & CRM
+        'services_needed',
+        'special_requirements',
+        'lead_source',
+        'referral_source',
+        'urgency_level',
+        'desired_start_date',
+        'client_value_tier',
+        'onboarding_checklist',
+
+        // Status & assignment
         'status',
         'assigned_to',
         'converted_from_lead_id',
+
+        // Encrypted
         'safe_tax_number',
         'safe_incorporation_number',
         'safe_credentials',
+
         'notes',
     ];
 
-    /**
-     * Encrypted at-rest via Laravel Crypt. Values are transparently
-     * decrypted on access and encrypted on set.
-     */
     protected $casts = [
+        'services_needed'           => 'array',
+        'onboarding_checklist'      => 'array',
+        'incorporation_date'        => 'date',
+        'desired_start_date'        => 'date',
+        'number_of_employees'       => 'integer',
+        'number_of_shareholders'    => 'integer',
         'safe_tax_number'           => 'encrypted',
         'safe_incorporation_number' => 'encrypted',
         'safe_credentials'          => 'encrypted',
     ];
 
-    /**
-     * Never expose encrypted fields in array/JSON serialization
-     * unless explicitly accessed via the secure resource.
-     */
     protected $hidden = [
         'safe_tax_number',
         'safe_incorporation_number',
@@ -88,6 +138,16 @@ class Client extends Model
         return $this->hasMany(ComplianceAlert::class);
     }
 
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(Invoice::class);
+    }
+
+    public function filingPipelines(): HasMany
+    {
+        return $this->hasMany(FilingPipeline::class);
+    }
+
     // -------------------------------------------------------------------------
     // Query scopes
     // -------------------------------------------------------------------------
@@ -102,6 +162,11 @@ class Client extends Model
         return $userId ? $query->where('assigned_to', $userId) : $query;
     }
 
+    public function scopeFilterByClientType(Builder $query, ?string $type): Builder
+    {
+        return $type ? $query->where('client_type', $type) : $query;
+    }
+
     public function scopeSearch(Builder $query, ?string $term): Builder
     {
         if (blank($term)) {
@@ -111,6 +176,8 @@ class Client extends Model
         return $query->where(function (Builder $q) use ($term) {
             $q->where('legal_name', 'like', "%{$term}%")
               ->orWhere('operating_name', 'like', "%{$term}%")
+              ->orWhere('primary_email', 'like', "%{$term}%")
+              ->orWhere('primary_contact_name', 'like', "%{$term}%")
               ->orWhere('business_number', 'like', "%{$term}%");
         });
     }

@@ -5,7 +5,7 @@ namespace App\Http\Requests\Api\V1\Invoice;
 use App\Helpers\ApiResponse;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
+use Illuminate\Http\Exceptions\HttpResponseException;
 
 class UpdateInvoiceRequest extends FormRequest
 {
@@ -17,21 +17,32 @@ class UpdateInvoiceRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'issue_date'          => ['sometimes', 'date'],
-            'due_date'            => ['sometimes', 'date', 'after_or_equal:issue_date'],
-            'line_items'          => ['sometimes', 'array', 'min:1'],
-            'line_items.*.description' => ['required_with:line_items', 'string', 'max:255'],
-            'line_items.*.quantity'    => ['required_with:line_items', 'numeric', 'min:0.01'],
-            'line_items.*.unit_price'  => ['required_with:line_items', 'numeric', 'min:0'],
-            'tax_amount'          => ['sometimes', 'numeric', 'min:0'],
-            'notes'               => ['sometimes', 'nullable', 'string', 'max:2000'],
+            'invoice_date'         => ['nullable', 'date'],
+            'issue_date'           => ['nullable', 'date'],
+            'due_date'             => ['nullable', 'date'],
+            'line_items'           => ['nullable', 'array'],
+            'line_items.*.description' => ['nullable', 'string', 'max:255'],
+            'line_items.*.quantity'    => ['nullable', 'numeric', 'min:0'],
+            'line_items.*.unit_price'  => ['nullable', 'numeric', 'min:0'],
+            'line_items.*.rate'        => ['nullable', 'numeric', 'min:0'],
+            'line_items.*.amount'      => ['nullable', 'numeric', 'min:0'],
+            'subtotal'             => ['nullable', 'numeric', 'min:0'],
+            'tax_rate'             => ['nullable', 'numeric', 'min:0'],
+            'tax_amount'           => ['nullable', 'numeric', 'min:0'],
+            'total_amount'         => ['nullable', 'numeric', 'min:0'],
+            'balance_due'          => ['nullable', 'numeric', 'min:0'],
+            'amount_paid'          => ['nullable', 'numeric', 'min:0'],
+            'payment_status'       => ['nullable', 'string', 'max:50'],
+            'payment_method'       => ['nullable', 'string', 'max:100'],
+            'payment_date'         => ['nullable', 'date'],
+            'terms'                => ['nullable', 'string', 'max:100'],
+            'notes'                => ['nullable', 'string', 'max:2000'],
         ];
     }
 
-    protected function failedValidation(Validator $validator): never
+    protected function failedValidation(Validator $validator): void
     {
-        throw new \Illuminate\Validation\ValidationException(
-            $validator,
+        throw new HttpResponseException(
             ApiResponse::validationError($validator->errors()->toArray())
         );
     }

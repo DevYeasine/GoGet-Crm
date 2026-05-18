@@ -57,8 +57,22 @@ class LeadController extends Controller
      */
     public function store(StoreLeadRequest $request): JsonResponse
     {
-        $lead = Lead::create($request->validated());
-        // 'lead_created' activity is auto-logged via Lead::boot() created event.
+        $data = $request->validated();
+
+        // Normalise: contact_name is the frontend field; name is the DB column
+        if (empty($data['name']) && !empty($data['contact_name'])) {
+            $data['name'] = $data['contact_name'];
+        }
+        // Normalise: lead_source → source
+        if (empty($data['source']) && !empty($data['lead_source'])) {
+            $data['source'] = $data['lead_source'];
+        }
+        // Default stage if not provided or invalid
+        if (empty($data['stage'])) {
+            $data['stage'] = 'New Lead';
+        }
+
+        $lead = Lead::create($data);
         $lead->load('assignedUser');
 
         return ApiResponse::created(new LeadResource($lead), 'Lead created successfully');
@@ -115,18 +129,20 @@ class LeadController extends Controller
         }
 
         DB::transaction(function () use ($lead, $request) {
+            $displayName = $lead->contact_name ?? $lead->name ?? $lead->company_name ?? 'Unknown';
             $client = Client::create([
-                'name'         => $lead->name,
-                'email'        => $lead->email,
-                'phone'        => $lead->phone,
-                'company_name' => $lead->company_name,
-                'assigned_to'  => $lead->assigned_to,
-                'notes'        => $request->notes ?? $lead->notes,
+                'legal_name'           => $lead->company_name ?? $displayName,
+                'primary_contact_name' => $displayName,
+                'primary_email'        => $lead->email,
+                'primary_phone'        => $lead->phone,
+                'notes'                => $request->notes ?? $lead->notes,
+                'status'               => 'Active',
+                'client_type'          => 'Individual',
             ]);
 
             // Triggers updating/updated model events → auto-logs 'stage_change' activity.
             $lead->update([
-                'stage'                  => Lead::STAGE_CLOSED_WON,
+                'stage'                  => 'Closed Leads',
                 'converted_to_client_id' => $client->id,
             ]);
 
@@ -135,8 +151,8 @@ class LeadController extends Controller
                 'lead_id'     => $lead->id,
                 'client_id'   => $client->id,
                 'type'        => Activity::TYPE_NOTE,
-                'description' => "Lead '{$lead->name}' was converted to client '{$client->name}'.",
-                'metadata'    => ['client_id' => $client->id, 'client_name' => $client->name],
+                'description' => "Lead '{$lead->name}' was converted to client '{$client->legal_name}'.",
+                'metadata'    => ['client_id' => $client->id, 'client_name' => $client->legal_name],
                 'created_by'  => auth()->id(),
             ]);
         });
